@@ -1,71 +1,122 @@
-# Nvidia6G | Cooperative radio scheduling and power control
+<h1 align="center"><img src="docs/assets/banner.svg" width="100%" alt="Nvidia6G — Multi-cell scheduling and power control with Sionna RT, PHY and SYS"></h1>
 
-Three base stations serve 30 moving users on a shared channel. A PPO scheduler selects one user per cell every millisecond. MAPPO coordinates transmit power using interference reports from neighboring cells.
+<p align="center">
+  <a href="#run-the-demo"><b>Run the demo</b></a> &nbsp; · &nbsp;
+  <a href="#results"><b>Results</b></a> &nbsp; · &nbsp;
+  <a href="#how-it-works"><b>How it works</b></a> &nbsp; · &nbsp;
+  <a href="#reproduce"><b>Reproduce</b></a> &nbsp; · &nbsp;
+  <a href="phase5.mp4"><b>Full video ↗</b></a>
+</p>
 
-![Cooperative power control simulation](phase5.png)
+**What happens when neighboring base stations turn down their power at the right moment?** In this simulation, three cells share one frequency band as 30 pedestrians move through a city block. Every millisecond, PPO selects a user in each cell and MAPPO coordinates the three transmit powers.
+
+[![Nine-second replay of the Junction simulation. Colored lines show scheduled links and dashed paths show interference at User 22.](docs/assets/junction.gif)](phase5.mp4)
+
+<p align="center"><sub>Junction &nbsp; / &nbsp; 3.5 GHz &nbsp; · &nbsp; 120 shared tones &nbsp; · &nbsp; 17 handovers &nbsp; · &nbsp; 20,000 slots</sub></p>
 
 ## Run the demo
 
-Clone the repository and open **phase5.html** locally in a browser. The standalone simulation works offline without Python. Pause at 10 seconds, select User 22 and switch between **MAPPO** and **Fixed 10 dBm**.
+Download [phase5.html](phase5.html) using **Download raw file** on GitHub, then open the saved file in a browser. The replay runs offline with the trained policies and channel data embedded. No Python, GPU or server is required.
 
-[Video](phase5.mp4) · [Phase 5 training and evaluation](PHASE5.md) · [Metrics](phase5_metrics.csv) · [Phase 4 multi-cell baseline](PHASE4.md) · [Single-cell demo](JUNCTION_AR.md)
+**Try one decision.** Append `?slot=10000` to the local file URL and press Enter. Select **User 22** and switch between **Fixed 10 dBm** and **MAPPO**. At exactly 10 seconds, station A serves the same user in both runs.
 
-On one held-out 20-second walk, MAPPO delivered 7.02 Mbps versus 5.51 Mbps at fixed 10 dBm per site. Radiated data energy fell by 61.9%, while Jain fairness fell from 0.828 to 0.795. The experiment assumes instantaneous neighbor reports.
+| Power control | A / B / C | User 22 SINR | Delivered to User 22 |
+|:---|:---|---:|---:|
+| Fixed | 10 / 10 / 10 dBm | −6.19 dB | 0 bits |
+| MAPPO | 10 / 0 / 5 dBm | +2.98 dB | **1,064 bits** |
 
-Trained policies and the phase 4 replay cache are included. Run phase5_radio.py to regenerate the phase 5 training and full-tone caches before retraining or evaluating in Python.
+The two neighbors reduce interference while A keeps transmitting at full power. Even at 0 dBm, station B still transmits 1 mW. [Inspect the frame](phase5.png) or compare slot 10000 in the [fixed](phase5_fixed.csv) and [MAPPO](phase5_mappo.csv) logs.
 
-## Single-cell scheduling with Sionna RT, PHY and SYS
+## Results
 
-[شرح المرحلة الثانية ونتائجها بالعربية](PHASE2_AR.md)
+**At the same total transmit energy, MAPPO delivered 27.4% more data** than a constant-power controller on the held-out walk. The comparison uses identical routes, serving cells and random decoding draws across 60,000 transmissions per controller.
 
-[شرح تتبّع الأشعة ونتائج المرحلة الثالثة بالعربية](PHASE3_AR.md)
+![Network goodput in 250 ms windows over 20 seconds. MAPPO averaged 7.015 Mbps against 5.506 Mbps at equal total transmit energy.](docs/assets/goodput.svg)
 
-## Phase 3 • Street canyon
+| Power per site | Goodput ↑ | Block errors ↓ | RF energy ↓ | User P05 ↑ | Jain fairness ↑ |
+|:---|---:|---:|---:|---:|---:|
+| **MAPPO** | **7.015 Mbps** | **11.45%** | 0.229 J | **119.7 kbps** | 0.795 |
+| Fixed 5.815 dBm¹ | 5.506 Mbps | 21.73% | 0.229 J | 86.2 kbps | 0.828 |
+| Fixed 10 dBm | 5.512 Mbps | 21.82% | 0.600 J | 85.7 kbps | 0.828 |
+| Fixed 0 dBm | 5.478 Mbps | 21.94% | **0.060 J** | 85.9 kbps | 0.828 |
 
-Install the optional tracing dependencies after creating the environment below. The first command to generate channels requires a working Mitsuba backend. Replay can use the base environment and the saved cache. Skip generation if street_rt.npz already exists.
+¹ The constant power matches MAPPO’s average across the walk. RF energy covers data transmissions from all three sites and excludes circuitry, pilots and signaling.
 
-    .\.venv\Scripts\python -m pip install -r requirements-rt.txt
-    .\.venv\Scripts\python rt_channels.py
-    .\.venv\Scripts\python rt_channels.py --render street_pair.png
-    .\.venv\Scripts\python scheduler.py --cache street_rt.npz --init policy_phase2.pt --episodes 32
-    .\.venv\Scripts\python scheduler.py --cache street_rt.npz --evaluate policy_phase2.pt --results results_phase2_on_rt.csv
-    .\.venv\Scripts\python scheduler.py --cache street_rt.npz --evaluate policy_phase3.pt --results replay_rt.csv
+Against the 10 dBm baseline, MAPPO cut radiated energy by **61.9%** and mean interference by **4.58 dB**. The fifth percentile of user goodput (P05) rose, but the distribution became less equal and the block error rate stayed above the 10% target.
 
-The experiment starts from trained phase 2 weights with a fresh optimizer. For a fresh run without saved weights omit --init. RT caches select policy_phase3.pt and results_phase3.csv by default. Use --save and --results to preserve an existing run. To trace an independent dataset supply a new --cache path to rt_channels.py. Use --episodes, --tests and --slots to choose sizes. The maximum is 512 slots per route. Set $env:TEST_SIONNA_RT='1' in PowerShell to enable the hardware test before running unittest.
+> [!NOTE]
+> These results cover one training seed and one held-out walk in the same street layout. Stations exchange interference reports without delay. Performance in other cities or with delayed reports remains untested.
 
-The NPZ stores effective SINR in dB, seed, initial position in metres, constant velocity in metres per second, path count and direct visibility per geometry update for each split. The metadata field contains JSON. Complex tone responses are reduced during generation. See [Sionna Paths](https://nvlabs.github.io/sionna/rt/api/paths.html) for the Doppler and frequency response model.
+[Metrics CSV](phase5_metrics.csv) · [Training log](phase5_learning.csv) · [Evaluation protocol](PHASE5.md#paired-evaluation)
 
-## Phase 2 • Synthetic channel baseline
+## How it works
 
-Run in PowerShell with Python 3.13
+| Within each 1 ms slot | What the simulator does |
+|:---|:---|
+| **1. Measure** | [Sionna RT](phase5_radio.py) supplies cached channels for every site–user pair. Full-power reference signals drive handovers and user selection. |
+| **2. Schedule** | Each site runs the same [frozen PPO policy](policy_phase3.pt). It scores users by signal quality, recent goodput, feedback and time since service. |
+| **3. Coordinate** | The [MAPPO agents](phase5_mappo.py) exchange signal and interference reports. Each chooses 0, 5 or 10 dBm simultaneously. |
+| **4. Deliver** | The [downlink model](downlink.py) uses Sionna NR link curves and adaptive coding to determine which blocks arrive. Each outcome feeds the next scheduling decision. |
 
-    python -m venv .venv
-    .\.venv\Scripts\python -m pip install -r requirements.txt
-    .\.venv\Scripts\python -m unittest -v
-    .\.venv\Scripts\python scheduler.py --episodes 128
+During training, a centralized critic sees all three observations. The agents share a reward for successful delivery and fair service, with penalties for errors, interference and power use. During replay, each site uses the shared actor and its neighbors’ reports. The [browser engine](phase5_engine.js) runs the policies against cached radio responses for the two supported modes.
 
-Training writes policy_phase2.pt and results_phase2.csv. It preserves the original policy.pt. The default training run uses 32 episodes. To repeat evaluation without training, give an existing checkpoint and a separate CSV path.
+This research simulator uses a **5G NR link abstraction**. It models one downlink layer per site with omnidirectional antennas and full-buffer traffic. It omits waveform simulation and retransmission combining.
 
-    .\.venv\Scripts\python scheduler.py --evaluate policy_phase2.pt --results replay.csv
-    .\.venv\Scripts\python scheduler.py --evaluate policy.pt --results results_phase1_on_phase2.csv
+## Reproduce
 
-## Replaying channels
+The commands below use PowerShell from the repository root. The [offline demo](#run-the-demo) is independent of this setup.
 
-The first synthetic run caches 128 synthetic training and five held-out test trajectories of 512 slots and ten users. The synthetic channel uses temporally correlated Gaussian fading in dB. Supply --cache path.npz for your own train and test arrays shaped [trajectories, slots, users] of effective post-equalization SINR in dB. Split trajectories before exporting. Use the same fixed power and precoder for all methods.
+<details>
+<summary><b>Verify the browser decisions with Node.js</b></summary>
 
-Each method gets the same channel, Gaussian estimation errors and uniform decoding draws indexed by slot and user. The training observations use perfect estimates. Evaluation uses estimation error standard deviations of 0 and 2 dB. Replaying each trajectory resets all scheduling and link feedback state. Only the Sionna curves and fixed transport sizes are shared.
+```powershell
+node test_phase5_engine.js
+```
 
-## One downlink slot
+No npm packages are needed. The test checks the selected user, power, modulation and coding scheme, acknowledgement and delivered bits against the Python logs. Expect **60,000 transmissions and zero differences** for each mode.
 
-1. One user gets 1,440 data resource elements (10 PRBs x 12 subcarriers x 12 data symbols, one layer). RR rotates, MaxCI maximizes estimated SINR and Sionna PFSchedulerSUMIMO uses estimated Shannon rate over smoothed delivered bits per data RE. Each PF decision is checked against the direct formula.
-2. PPO observes estimated SINR, log smoothed goodput, most recent feedback (+1 ACK, -1 NACK, 0 unknown) and age. A shared scorer samples in training and selects the largest score at evaluation. The reward is the change in summed log smoothed goodput with 0.001 added before the log. The smoothing factor is 0.95.
-3. OuterLoopLinkAdaptation consumes the previous transmission result once. The reported SINR and per-user offset drive MCS selection on PDSCH table 1. The target is 10% transport block failures. A NACK adds 0.45 dB of margin, an ACK subtracts 0.05 dB, bounded at +/-8 dB. No feedback leaves the margin unchanged.
-4. MCSDecoderNR and TransportBlockNR determine NR information bits excluding CRC. PHYAbstraction uses true effective SINR and Sionna's supplied BLER curves to estimate transport block error probability. The interpolation grid spans -15 to 35 dB in 0.1 dB steps. The simulator uses its paired uniform draw against this probability instead of the library's random ACK. Failed blocks deliver zero bits.
+</details>
 
-Cell.step returns an info dictionary with mcs, tb_bits, tbler (probability), ack (0 or 1), delivered_bits and offset_db.
+<details>
+<summary><b>Run the Python tests and replay the single-cell baseline</b></summary>
 
-## Reading results
+```powershell
+py -3.13 -m venv .venv
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install -r requirements.txt
+& $python -m unittest -v
+& $python scheduler.py --cache street_rt.npz --evaluate policy_phase3.pt --results replay.csv
+```
 
-Each CSV row represents one trajectory, noise level and method. The console averages each metric over trajectories. Cell and fifth-percentile user goodput are measured in delivered information bits per data RE. Jain measures equality of user goodput. TBLER counts failed transport blocks divided by attempts. Its observed value can exceed the target when the most robust available MCS cannot meet it or estimates are noisy.
+The included street-canyon cache lets you compare round-robin, Max-C/I, proportional fair and PPO without tracing new channels. Hardware and cache-dependent tests skip when their prerequisites are absent. See the [single-cell guide](docs/single-cell.md) for training and custom channel formats.
 
-This is a 5G NR link abstraction for scheduler research. The synthetic baseline bypasses ray tracing. Both experiments omit waveform simulation, retransmission combining, dynamic power control and coupled cells. Comparing directly with the old toy link's bps/Hz values would mix different models and units. Use both checkpoints on the same simulator instead.
+</details>
+
+<details>
+<summary><b>Evaluate or retrain MAPPO with Sionna RT</b></summary>
+
+Use the Python environment above with a working Mitsuba CUDA backend. Allow at least 1 GB for generated channel caches. Run in a clean clone if you want to preserve your own results. Evaluation replaces the CSV and replay data files.
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install -r requirements-rt.txt
+& $python phase5_radio.py
+# Optional retraining replaces the supplied checkpoint and training log.
+# & $python phase5_mappo.py
+& $python phase5.py
+& $python phase5.py --bundle
+node test_phase5_engine.js
+```
+
+The default sequence evaluates the [trained checkpoint](phase5_mappo.pt) and rebuilds `phase5.html`. Training uses 80 routes and 16 validation routes. The reported checkpoint came from update 60 of 90. See the [training and video instructions](PHASE5.md) for details.
+
+</details>
+
+## Explore the experiments
+
+| Experiment | Guide | Output |
+|:---|:---|:---|
+| Synthetic channels and NR link adaptation | [Single-cell guide](docs/single-cell.md) · [العربية](PHASE2_AR.md) | [Baseline results](results_phase2.csv) |
+| Ray-traced street canyon and Junction | [العربية · Street canyon](PHASE3_AR.md) · [العربية · Junction](JUNCTION_AR.md) | [Single-cell video](junction_live.mp4) |
+| Three cells with shared or isolated spectrum | [Phase 4](PHASE4.md) | [Interference replay](phase4.html) |
+| Cooperative transmit power control | [Phase 5](PHASE5.md) | [MAPPO replay](phase5.html) |

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="252" viewBox="0 0 1120 252" role="img" aria-labelledby="title desc">
+<title id="title">Nvidia6G | Multi-cell scheduling and power control</title>
+<desc id="desc">Three connected radio sites above an isometric street grid. A research simulator built with Sionna RT, PHY and SYS.</desc>
+<defs>
+  <linearGradient id="sky"><stop stop-color="#08131d"/><stop offset="1" stop-color="#102c36"/></linearGradient>
+  <linearGradient id="fade"><stop stop-color="#08131d"/><stop offset=".45" stop-color="#0b1d27"/><stop offset=".66" stop-color="#0c202b" stop-opacity="0"/></linearGradient>
+  <pattern id="grid" width="80" height="40" patternUnits="userSpaceOnUse"><path d="M0 0L80 40M80 0L0 40" stroke="#315460" stroke-width=".9"/></pattern>
+  <clipPath id="panel"><rect width="1120" height="252" rx="18"/></clipPath>
+  <g id="block" stroke="#41626e" stroke-width=".8" stroke-linejoin="round">
+    <path fill="#112d38" d="M-31-16L0 0V-26L-31-42Z"/>
+    <path fill="#193945" d="M31-16L0 0V-26L31-42Z"/>
+    <path fill="#244853" d="M-31-42L0-58L31-42L0-26Z"/>
+    <path fill="none" d="M5-20L27-31M5-15L27-26M5-10L27-21"/>
+  </g>
+</defs>
+<g clip-path="url(#panel)">
+  <rect width="1120" height="252" fill="url(#sky)"/>
+  <rect width="1120" height="252" fill="url(#grid)" opacity=".62"/>
+  <g opacity=".72">
+    <use href="#block" transform="translate(680 20) scale(1 1)"/>
+    <use href="#block" transform="translate(760 20) scale(1 0.65)"/>
+    <use href="#block" transform="translate(960 40) scale(1 1.3)"/>
+    <use href="#block" transform="translate(1040 40) scale(1 0.8)"/>
+    <use href="#block" transform="translate(1080 60) scale(1 1.3)"/>
+    <use href="#block" transform="translate(1120 80) scale(1 0.8)"/>
+    <use href="#block" transform="translate(560 80) scale(1 1)"/>
+    <use href="#block" transform="translate(600 100) scale(1 1.7)"/>
+    <use href="#block" transform="translate(640 120) scale(1 1)"/>
+    <use href="#block" transform="translate(560 120) scale(1 1)"/>
+    <use href="#block" transform="translate(760 100) scale(1 0.65)"/>
+    <use href="#block" transform="translate(800 120) scale(1 0.85)"/>
+    <use href="#block" transform="translate(880 120) scale(1 0.65)"/>
+    <use href="#block" transform="translate(920 100) scale(1 0.9)"/>
+    <use href="#block" transform="translate(640 200) scale(1 1.15)"/>
+    <use href="#block" transform="translate(600 220) scale(1 1.75)"/>
+    <use href="#block" transform="translate(680 220) scale(1 0.7)"/>
+    <use href="#block" transform="translate(720 240) scale(1 0.82)"/>
+    <use href="#block" transform="translate(760 260) scale(1 1.2)"/>
+    <use href="#block" transform="translate(800 240) scale(1 0.75)"/>
+    <use href="#block" transform="translate(840 220) scale(1 0.65)"/>
+    <use href="#block" transform="translate(880 240) scale(1 1.05)"/>
+    <use href="#block" transform="translate(920 260) scale(1 1.4)"/>
+    <use href="#block" transform="translate(1040 240) scale(1 1)"/>
+    <use href="#block" transform="translate(1080 220) scale(1 1.4)"/>
+    <use href="#block" transform="translate(1120 200) scale(1 2)"/>
+    <use href="#block" transform="translate(1080 140) scale(1 1.25)"/>
+    <use href="#block" transform="translate(1120 120) scale(1 1)"/>
+  </g>
+  <path d="M720 114L840 34L1000 114Z" stroke="#c6f77c" stroke-width="1.7" fill="none" stroke-dasharray="4 6"/>
+  <g transform="translate(720 180)" stroke="#62ead7" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse rx="92" ry="44" fill="#62ead7" fill-opacity=".065" stroke-opacity=".4"/>
+    <ellipse rx="63" ry="30" fill="#62ead7" fill-opacity=".09" stroke-opacity=".65"/>
+    <ellipse rx="34" ry="16" fill="#0a1b26" stroke-width="1.7"/>
+    <path d="M-12 4L0-57L12 4M-10-4L7-19H-7L10-4ZM-4-31H4" fill="#0a1b26" stroke-width="3"/>
+    <path d="M-11-77Q-21-66-11-55M11-77Q21-66 11-55M-17-83Q-33-66-17-49M17-83Q33-66 17-49" fill="none" stroke-width="2.5"/>
+    <circle cy="-66" r="5.5" fill="#62ead7"/>
+    <circle cx="-53" cy="20" r="4" fill="#62ead7"/><circle cx="72" cy="-11" r="4" fill="#62ead7"/>
+  </g>
+  <g transform="translate(840 100)" stroke="#ffbd61" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse rx="92" ry="44" fill="#ffbd61" fill-opacity=".065" stroke-opacity=".4"/>
+    <ellipse rx="63" ry="30" fill="#ffbd61" fill-opacity=".09" stroke-opacity=".65"/>
+    <ellipse rx="34" ry="16" fill="#0a1b26" stroke-width="1.7"/>
+    <path d="M-12 4L0-57L12 4M-10-4L7-19H-7L10-4ZM-4-31H4" fill="#0a1b26" stroke-width="3"/>
+    <path d="M-11-77Q-21-66-11-55M11-77Q21-66 11-55M-17-83Q-33-66-17-49M17-83Q33-66 17-49" fill="none" stroke-width="2.5"/>
+    <circle cy="-66" r="5.5" fill="#ffbd61"/>
+    <circle cx="-53" cy="20" r="4" fill="#ffbd61"/><circle cx="72" cy="-11" r="4" fill="#ffbd61"/>
+  </g>
+  <g transform="translate(1000 180)" stroke="#b7a3ff" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse rx="92" ry="44" fill="#b7a3ff" fill-opacity=".065" stroke-opacity=".4"/>
+    <ellipse rx="63" ry="30" fill="#b7a3ff" fill-opacity=".09" stroke-opacity=".65"/>
+    <ellipse rx="34" ry="16" fill="#0a1b26" stroke-width="1.7"/>
+    <path d="M-12 4L0-57L12 4M-10-4L7-19H-7L10-4ZM-4-31H4" fill="#0a1b26" stroke-width="3"/>
+    <path d="M-11-77Q-21-66-11-55M11-77Q21-66 11-55M-17-83Q-33-66-17-49M17-83Q33-66 17-49" fill="none" stroke-width="2.5"/>
+    <circle cy="-66" r="5.5" fill="#b7a3ff"/>
+    <circle cx="-53" cy="20" r="4" fill="#b7a3ff"/><circle cx="72" cy="-11" r="4" fill="#b7a3ff"/>
+  </g>
+  <rect width="1120" height="252" fill="url(#fade)"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <g fill="#c6f77c"><rect x="49" y="49" width="4" height="6"/><rect x="56" y="44" width="4" height="11"/><rect x="63" y="39" width="4" height="16"/></g>
+    <text x="82" y="54" fill="#c6f77c" font-size="16" letter-spacing="2.8" font-weight="600">SIONNA  /  RT + PHY + SYS</text>
+    <text x="44" y="144" fill="#f3f8fc" font-weight="700" font-size="91" letter-spacing="-4">Nvidia<tspan fill="#c6f77c">6G</tspan></text>
+    <text x="48" y="198" fill="#d0e1e8" font-size="27" font-weight="500">Multi-cell scheduling &amp; power control</text>
+  </g>
+</g></svg>
