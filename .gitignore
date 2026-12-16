@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pt
+*.npz
+phase5_tones.npy
+!policy.pt
+!policy_phase2.pt
+!policy_phase3.pt
+!phase5_mappo.pt
+!phase4_radio.npz
+!junction.npz
+!junction_walk.npz
+!street_rt.npz
+!synthetic.npz
+.env
+.env.*

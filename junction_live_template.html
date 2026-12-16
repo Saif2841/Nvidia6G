@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junction | Live scheduling simulator</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#081319;--box:#10212b;--line:#29404b;--muted:#abc2cc;--teal:#59e4cb;--amber:#ffc773;--active:#c1f76b}
+body{background:var(--bg);color:#f3f8fc;margin:0;font:15px 'Segoe UI',Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(98%,1710px,calc((100vh - 150px)*2.095));min-width:min(100%,1050px);margin:auto;padding:0 8px}
+header,footer,.row,.title,.controls,.transport,.tags{display:flex;align-items:center;gap:12px}
+header,footer,.row,.title{justify-content:space-between}
+header{padding:13px 2px}
+.title svg{color:var(--teal)}
+h1,h2,p{margin:0}h1{font-size:22px}h2{font-size:1.02em}
+small,.sub,footer{font-size:.9em;color:var(--muted)}
+.tag{direction:ltr;letter-spacing:.05em;font-size:13px;font-weight:600;color:#b8cdd6}
+#status{font-weight:bold;color:var(--active)}
+#status:before,.key:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:currentColor}
+button,select{font:inherit;color:inherit;cursor:pointer;background:#172d38;border:1px solid #35505e;border-radius:9px;padding:6px 11px}
+button:hover,select:hover{background:#243e49}
+:focus-visible{outline:2px solid white;outline-offset:2px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 25%;gap:12px;direction:ltr}
+#scene,aside,.controls{border-radius:16px;overflow:hidden}
+#scene{position:relative;aspect-ratio:1800/1152;align-self:center;background:#253943}
+#scene img,#map{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+#map{touch-action:manipulation}
+.keys,#inspect{position:absolute;display:flex;direction:ltr;align-items:center;gap:13px;right:1.9%;background:#081b26ed;padding:9px 14px;border:1px solid #ffffff30;border-radius:11px;font-size:clamp(12px,1vw,16px);font-weight:600}
+.keys{top:3%}.key:first-child{color:var(--teal)}.key:nth-child(2){color:var(--amber)}.key:last-child{color:var(--active)}
+#inspect{bottom:3%;left:1.9%;justify-content:space-between}
+#follow{color:var(--active);padding:4px 10px;font-size:.92em}
+#follow:disabled{color:#ccdae1;cursor:default;background:none;border-color:transparent}
+.pin{cursor:pointer;outline:none}
+.pin:focus .plate,.pin:hover .plate{stroke:white;stroke-width:4}
+svg text{font-family:'Segoe UI',Arial,sans-serif;font-weight:700}
+aside{direction:ltr;padding:1.04em 1.1em;background:var(--box);border:1px solid var(--line);font-size:clamp(13px,1.08vw,18px);display:flex;flex-direction:column;gap:.46em}
+#decision{font-weight:bold;font-size:1.55em;color:var(--active)}
+#feedback{font-weight:700;font-size:.86em}
+#detail{direction:ltr;display:flex;justify-content:space-between;font-size:.95em;color:#e6eff2}
+#slot{color:var(--muted);font-size:.88em}
+hr{border:0;height:1px;background:var(--line);width:100%;margin:.17em 0}
+#users{display:grid;flex:1;grid-template-rows:repeat(10,1fr);gap:2px}
+.user{display:grid;grid-template-columns:1.65em 3.15em 1fr 3.25em;gap:.48em;align-items:center;padding:0 .3em;border-radius:6px;border:1px solid transparent;background:none;font-size:.93em;min-height:1.76em}
+.user em{font-style:normal;font-weight:bold}
+.user span{direction:ltr;text-align:left}
+.user b{font-weight:500;text-align:right;direction:ltr}
+.user i{display:block;height:6px;border-radius:5px;background:#293f4a;overflow:hidden;direction:ltr}
+.user u{display:block;height:100%;border-radius:5px}
+.user.on{background:#beff641a;border-color:#b1ed614d;color:var(--active)}
+.user.lock{border-color:#b9d2df}
+#summary{font-size:.86em;line-height:1.65}
+#summary b{direction:ltr;color:#f4f9fb;font-size:1.03em}
+.controls{direction:ltr;background:var(--box);border:1px solid var(--line);margin:10px 0 7px;padding:10px 15px;gap:16px}
+.transport{gap:6px}.transport button{width:36px;height:35px;padding:0;display:grid;place-items:center}
+#toggle{background:var(--active);color:#11221a;font-size:18px;font-weight:700;border:none}
+input[type=range]{accent-color:var(--active);cursor:pointer;min-width:50px;flex:1}
+time{font:600 14px Consolas,monospace;color:#d3e7f0}
+select{direction:ltr;font-size:14px;padding:5px 8px}
+footer{padding:0 3px 7px;line-height:1.5;font-size:13px}
+@media(max-width:1100px){aside{font-size:12px;gap:.28em;padding:.8em}main{width:100%}}
+@media(max-width:890px){
+ main{max-width:740px;display:flex;flex-direction:column}.workspace{display:contents}#scene{width:100%}aside{order:4;font-size:15px}footer{order:5;display:block;margin-top:8px}
+ .keys,#inspect{font-size:11px;gap:8px;padding:5px 8px}.tag{display:none}.controls{padding:7px;gap:6px;flex-wrap:wrap}time{font-size:12px}
+ .controls input{order:-1;flex-basis:100%}.controls{justify-content:space-between}.transport button{width:30px;height:31px}
+ h1{font-size:18px}header{padding:10px 1px}.title{gap:5px}#follow{padding:2px 5px}
+}
+@media(max-width:540px){.key:before{width:6px;height:6px}.keys,#inspect{font-size:10px}.title svg{display:none}#status{font-size:12px}#inspect{bottom:1%;padding:2px 5px}.keys{top:1%}select{font-size:12px;padding:4px}#inspect span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+</style>
+<main>
+<header><div class="title">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="12" r="3"/><path d="M10 6Q4 12 10 18M22 6Q28 12 22 18M6 2Q-3 12 6 22M26 2Q35 12 26 22M16 15L11 30M16 15L21 30M13 25H19"/></svg>
+<h1>Junction</h1><span class="tag">SIONNA RT &nbsp; / &nbsp; 3.5 GHz</span></div>
+<div class="tags"><span id="status">Running</span><span class="tag">PPO · 10 USERS</span></div></header>
+<div class="workspace">
+<section id="scene">
+<img alt="Aerial view of the Junction district" src="data:image/png;base64,__CITY__">
+<svg id="map" viewBox="0 0 1800 1152" aria-label="Moving users and strongest radio path for the tracked user">
+<g id="tails"></g><g id="link" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline stroke="#0b1f2d" stroke-width="11"/><polyline stroke-width="5"/></g><g id="corners"></g>
+<g id="tower"><circle r="29" fill="#ff5355" opacity=".38"/><circle r="15" fill="#f64249" stroke="white" stroke-width="4"/><rect x="-34" y="-66" width="68" height="41" rx="11" fill="#c3233a" stroke="white" stroke-width="3"/><text fill="white" text-anchor="middle" font-size="25" y="-37">TX</text></g>
+<g id="pins"></g></svg>
+<div class="keys"><span class="key">Line of sight</span><span class="key">Obstructed</span><span class="key">PPO selection</span></div>
+<div id="inspect"><span id="route"></span><button id="follow">Follow PPO</button></div>
+</section>
+<aside>
+<div class="row"><h2>PPO decision</h2><span id="slot"></span></div>
+<div class="row"><div id="decision"></div><span id="feedback"></span></div>
+<div id="detail"><b id="mcs"></b><b id="bits"></b><b id="db"></b></div>
+<hr>
+<div class="row sub"><span>User · SINR (dB)</span><span>Slot share</span></div>
+<div id="users"></div>
+<hr>
+<div id="summary">
+<div class="row sub">Data delivered<b id="delivered"></b></div>
+<div class="row sub">Block error rate<b id="errors"></b></div>
+</div>
+</aside></div>
+<div class="controls">
+<div class="transport">
+<button id="reset" title="Restart" aria-label="Restart">↺</button>
+<button id="prev" title="Previous decision" aria-label="Previous decision">◂│</button>
+<button id="toggle" aria-label="Pause">Ⅱ</button>
+<button id="next" title="Next decision" aria-label="Next decision">│▸</button></div>
+<time id="clock"></time>
+<input type="range" min="0" step="1" id="seek" aria-label="Simulation time">
+<select id="speed" aria-label="Playback speed"><option value="1">Real time · 1×</option><option value=".25">Quarter speed · 0.25×</option><option value=".05">50 decisions / sec</option><option value=".004">4 decisions / sec</option></select>
+</div>
+<footer><span id="cadence"></span><span>Click a user to pin their path. Use ← and → to step through decisions.</span></footer>
+</main>
+<script>
+__ENGINE__
+const d=__DATA__;
+const sim=makeEngine(d), $=id=>document.getElementById(id);
+const teal='#59e4cb', amber='#ffc773', lime='#c1f76b';
+const xy=(i,t)=>d.start[i].map((v,k)=>v+(d.end[i][k]-v)*t/d.n);
+const shift=p=>'translate('+p[0]+' '+p[1]+')';
+const label=i=>String(i+1).padStart(2,'0');
+const els=[];
+let locked=-1, time=0, current=0, shown=-1, rate=1, play=true, last=null;
+$('seek').max=d.n-1;
+$('tower').setAttribute('transform',shift(d.tx));
+function svgEl(type,container){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',type);
+ $(container).appendChild(el);
+ return el;
+}
+function focusUser(i){
+ locked=i===locked?-1:i;
+ draw(true);
+}
+d.start.forEach((p,i)=>{
+ const tail=svgEl('line','tails');
+ tail.setAttribute('stroke-width',5);tail.setAttribute('stroke-linecap','round');
+ const pin=svgEl('g','pins');
+ pin.setAttribute('class','pin');pin.setAttribute('tabindex','0');
+ pin.setAttribute('aria-label','User '+(i+1));pin.setAttribute('role','button');
+ pin.innerHTML='<g class="ped"><path class="legs" stroke="#0b1823" stroke-width="6" stroke-linecap="round"/><ellipse rx="6" ry="11" stroke="#112330" stroke-width="3"/><circle r="5" fill="#fcddbe" cx="2"/></g><line y1="-11" y2="-24" stroke="#0a202c" stroke-width="5"/><rect class="plate" x="-55" y="-62" width="110" height="42" rx="19" fill="#102331" stroke-width="3"/><circle cx="-34" cy="-41" r="18"/><text x="-34" y="-33" text-anchor="middle" fill="#0b202c" font-size="22">'+(i+1)+'</text><text class="sig" x="17" y="-33" text-anchor="middle" font-size="22" fill="white"></text><circle class="halo" r="20" stroke-width="4" fill="none"/>';
+ // Put the two converging pedestrians' labels on opposite sides of the road.
+ if(i===6 || i===9){
+  const labelGroup=document.createElementNS('http://www.w3.org/2000/svg','g');
+  labelGroup.setAttribute('transform',i===6?'translate(38 0)':'translate(0 82)');
+  for(const el of [...pin.querySelectorAll('rect, circle[cx="-34"], text')])labelGroup.appendChild(el);
+  pin.appendChild(labelGroup);
+  const stem=pin.querySelector('line');
+  stem.setAttribute('x2',i===6?30:0);
+  stem.setAttribute('y1',i===6?-6:10);
+  stem.setAttribute('y2',i===6?-23:24);
+ }
+ pin.onclick=()=>focusUser(i);
+ pin.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();focusUser(i)}};
+ const row=document.createElement('button');
+ row.className='user';row.onclick=pin.onclick;
+ row.innerHTML='<em>'+label(i)+'</em><span></span><i><u></u></i><b></b>';
+ $('users').appendChild(row);
+ const rotation=Math.atan2(d.end[i][1]-p[1],d.end[i][0]-p[0])*180/Math.PI;
+ pin.querySelector('.ped').setAttribute('transform','rotate('+rotation+')');
+ els.push({pin,tail,row,legs:pin.querySelector('.legs'),halo:pin.querySelector('.halo'),
+ badge:pin.querySelector('circle[cx="-34"]'),body:pin.querySelector('ellipse'),
+ plate:pin.querySelector('.plate'),sig:pin.querySelector('.sig')});
+});
+function draw(force=false){
+ current=Math.min(d.n-1, Math.floor(time));
+ const snap=play?Math.max(1,Math.floor(rate*250)):1;
+ const t=current-current%snap;
+ const o=sim.at(current);
+ const sample=sim.at(t);
+ const k=Math.floor(current/d.block), j=locked<0?sample.a:locked;
+ const points=els.map((e,i)=>xy(i,time));
+ const refresh=force||t!==shown;
+ const prevBlock=Math.floor((draw.prev??-1)/d.block);
+ const live=force||prevBlock!==k||Math.floor(current/40)!==Math.floor((draw.prev??-1)/40)||!play||rate<=.004;
+ if(!force && draw.prev===current)return;
+ draw.prev=current;
+ if(refresh){
+  shown=t;
+  $('slot').textContent='Slot '+(t+1).toLocaleString('en-US');
+  $('decision').textContent='User '+label(sample.a);
+  $('feedback').textContent=sample.ack?'ACK · Success':'NACK · Failed';
+  $('feedback').style.color=sample.ack?teal:'#ff9f90';
+  $('mcs').textContent='MCS '+sample.mcs;
+  $('db').textContent=sample.db.toFixed(1)+' dB';
+  $('bits').textContent=sample.bits.toLocaleString('en-US')+' bit';
+ }
+ els.forEach((e,i)=>{
+  const pos=points[i],past=xy(i,Math.max(0,time-1700));
+  const c=d.los[k][i]?teal:amber;
+  e.pin.setAttribute('transform',shift(pos));
+  e.tail.setAttribute('x1',past[0]);e.tail.setAttribute('y1',past[1]);
+  e.tail.setAttribute('x2',pos[0]);e.tail.setAttribute('y2',pos[1]);
+  const stride=Math.sin(time*.012+i)*8;
+  e.legs.setAttribute('d','M'+stride+' -5L0 0L'+(-stride)+' 5');
+  if(refresh||live){
+   const active=sample.a===i;
+   e.tail.setAttribute('stroke',c);
+   e.plate.setAttribute('stroke',active?lime:locked===i?'white':c);
+   e.plate.setAttribute('fill',active?'#344e21':'#102331');
+   e.halo.setAttribute('stroke',active?lime:locked===i?'white':'transparent');
+   e.body.setAttribute('fill',c);e.badge.setAttribute('fill',c);
+   const s=sim.signal[current*10+i];
+   e.sig.textContent=s.toFixed(1);
+   e.row.children[0].style.color=c;
+   e.row.children[1].textContent=s.toFixed(1);
+   const bar=e.row.querySelector('u');
+   bar.style.width=Math.max(2,Math.min(100,(s+25)*100/55))+'%';
+   bar.style.background=c;
+   e.row.children[3].textContent=(o.count[i]*100/(current+1)).toFixed(1)+'%';
+   e.row.classList.toggle('on',active);e.row.classList.toggle('lock',locked===i);
+   e.row.setAttribute('aria-pressed',i===locked);
+   e.pin.setAttribute('aria-pressed',i===locked);
+  }
+ });
+ const path=d.rays[k][j], poly=[d.tx,...path,points[j]].map(p=>p.join(',')).join(' ');
+ const color=locked<0?lime:d.los[k][j]?teal:amber;
+ const link=$('link');
+ link.style.visibility=d.counts[k][j]?'visible':'hidden';
+ for(const line of link.children)line.setAttribute('points',poly);
+ link.lastElementChild.setAttribute('stroke',color);
+ if(live||refresh){
+  $('corners').innerHTML=path.map(p=>'<circle transform="'+shift(p)+'" r="8" fill="white" stroke="#07212d" stroke-width="4"/>').join('');
+  $('route').textContent='User '+label(j)+' · '+(d.los[k][j]?'Line of sight':'Obstructed')+' · '+d.counts[k][j]+(d.counts[k][j]===1?' path':' paths');
+  $('follow').disabled=locked<0;
+  $('follow').textContent=locked<0?'Following PPO':'Follow PPO';
+  $('delivered').textContent=(o.total/1e6).toFixed(3)+' Mbit';
+  $('errors').textContent=(o.failures*100/(current+1)).toFixed(1)+'%';
+ }
+ $('clock').textContent=(current/1000).toFixed(3)+' / '+(d.n/1000).toFixed(0)+' s';
+ $('seek').value=current;
+}
+function update(){
+ $('status').textContent=play?'Running':'Paused';
+ $('toggle').textContent=play?'Ⅱ':'▶';
+ $('toggle').setAttribute('aria-label',play?'Pause':'Play');
+ $('cadence').textContent=!play?'Paused on the exact decision for this slot.':rate>.004?'All slots computed. Showing one decision every '+Math.floor(rate*250)+' slots.':'Showing every decision in sequence.';
+ last=null;draw(true);
+}
+function seek(t){
+ play=false;time=Math.max(0,Math.min(d.n-1,t));update();
+}
+$('toggle').onclick=()=>{play=!play;update()};
+$('follow').onclick=()=>focusUser(-1);
+$('reset').onclick=()=>{sim.reset();time=0;update()};
+$('prev').onclick=()=>seek(current-1);$('next').onclick=()=>seek(current+1);
+$('seek').oninput=e=>seek(+e.target.value);
+$('speed').onchange=e=>{rate=Number(e.target.value);update()};
+document.addEventListener('visibilitychange',()=>last=null);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')focusUser(-1);
+ if(e.target.tagName==='SELECT')return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+  e.preventDefault();seek(current+(e.key==='ArrowRight'?1:-1));
+ }
+ if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('toggle').click()}
+});
+function frame(stamp){
+ if(play && !document.hidden){
+  if(last!==null)time+=Math.max(0,stamp-last)*rate;
+  last=stamp;
+  if(time>=d.n){time%=d.n;sim.reset();draw(true)}
+  else draw();
+ }
+ requestAnimationFrame(frame);
+}
+const slot=new URLSearchParams(location.search).get('slot');
+if(slot!==null&&Number.isInteger(+slot))seek(+slot);
+else update();
+requestAnimationFrame(frame);
+</script>
+</html>
