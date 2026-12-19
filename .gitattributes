@@ -1,0 +1,9 @@
+# Keep generated replays and long traces out of code reviews.
+phases/*/demo/*.html -diff linguist-generated=true
+phases/*/data/*.json -diff linguist-generated=true
+phases/*/results/*.csv linguist-generated=true
+*.pt binary
+*.npz binary
+*.mp4 binary
+*.gif binary
+*.png binary

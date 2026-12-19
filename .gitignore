@@ -1,16 +1,21 @@
 .venv/
 __pycache__/
-*.pt
-*.npz
-phase5_tones.npy
-!policy.pt
-!policy_phase2.pt
-!policy_phase3.pt
-!phase5_mappo.pt
-!phase4_radio.npz
-!junction.npz
-!junction_walk.npz
-!street_rt.npz
-!synthetic.npz
 .env
 .env.*
+
+# Regenerate high-volume channels and intermediate training caches locally.
+*.npy
+*.npz
+!phases/phase02/data/synthetic.npz
+!phases/phase03/data/junction.npz
+!phases/phase03/data/junction_walk.npz
+!phases/phase03/data/street_rt.npz
+!phases/phase04/data/phase4_radio.npz
+
+# Keep only the reference checkpoints.
+*.pt
+!phases/phase01/models/policy.pt
+!phases/phase02/models/policy_phase2.pt
+!phases/phase03/models/policy_phase3.pt
+!phases/phase05/models/phase5_mappo.pt
+!phases/phase09/models/phase9_mappo.pt

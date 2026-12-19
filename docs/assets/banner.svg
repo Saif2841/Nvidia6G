@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="252" viewBox="0 0 1120 252" role="img" aria-labelledby="title desc">
-<title id="title">Nvidia6G | Multi-cell scheduling and power control</title>
+<title id="title">Nvidia6G | Massive MIMO and multi-agent scheduling</title>
 <desc id="desc">Three connected radio sites above an isometric street grid. A research simulator built with Sionna RT, PHY and SYS.</desc>
 <defs>
   <linearGradient id="sky"><stop stop-color="#08131d"/><stop offset="1" stop-color="#102c36"/></linearGradient>
@@ -79,6 +79,6 @@
     <g fill="#c6f77c"><rect x="49" y="49" width="4" height="6"/><rect x="56" y="44" width="4" height="11"/><rect x="63" y="39" width="4" height="16"/></g>
     <text x="82" y="54" fill="#c6f77c" font-size="16" letter-spacing="2.8" font-weight="600">SIONNA  /  RT + PHY + SYS</text>
     <text x="44" y="144" fill="#f3f8fc" font-weight="700" font-size="91" letter-spacing="-4">Nvidia<tspan fill="#c6f77c">6G</tspan></text>
-    <text x="48" y="198" fill="#d0e1e8" font-size="27" font-weight="500">Multi-cell scheduling &amp; power control</text>
+    <text x="48" y="198" fill="#d0e1e8" font-size="26" font-weight="500">Massive MIMO &amp; multi-agent scheduling</text>
   </g>
 </g></svg>

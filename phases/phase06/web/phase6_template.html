@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junction | Intelligent beamforming</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#081319;--box:#10212b;--line:#29404b;--muted:#abc2cc;--teal:#59e4cb;--amber:#ffc773;--active:#c1f76b}
+body{background:var(--bg);color:#f3f8fc;margin:0;font:15px 'Segoe UI',Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(98%,1710px,calc((100vh - 150px)*2.12));min-width:min(100%,1050px);margin:auto;padding:0 8px}
+header,footer,.row,.title,.controls,.transport,.tags{display:flex;align-items:center;gap:12px}
+header,footer,.row,.title{justify-content:space-between}
+header{padding:13px 2px}
+.title svg{color:var(--teal)}
+h1,h2,p{margin:0}h1{font-size:22px}h2{font-size:1.02em}
+small,.sub,footer{font-size:.9em;color:var(--muted)}
+.tag{direction:ltr;letter-spacing:.05em;font-size:13px;font-weight:600;color:#b8cdd6}
+#status{font-weight:bold;color:var(--active)}
+#status:before,.key:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:currentColor}
+button,select{font:inherit;color:inherit;cursor:pointer;background:#172d38;border:1px solid #35505e;border-radius:9px;padding:6px 11px}
+button:hover,select:hover{background:#243e49}
+:focus-visible{outline:2px solid white;outline-offset:2px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 26%;gap:12px;direction:ltr}
+#scene,aside,.controls{border-radius:16px;overflow:hidden}
+#scene{position:relative;aspect-ratio:1800/1152;align-self:center;background:#253943}
+#scene img,#map{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+#map{touch-action:manipulation}
+.modes{display:flex;border-radius:10px;padding:3px;background:#192d38;gap:2px}
+.modes button{border:none;font-size:14px;font-weight:600;background:none;color:#b9cbd3}
+.modes button[aria-pressed=true]{background:#c6f77c;color:#10231d}
+svg text{font:700 24px "Segoe UI",Arial;pointer-events:none}
+.pin{cursor:pointer;outline:none}
+.pin:focus .disc,.pin:hover .disc{stroke:white;stroke-width:5}
+.hud{position:absolute;color:#f7fafb;background:#081923ee;border-radius:10px;border:1px solid #ffffff35;padding:.54em .88em;font-size:clamp(12px,.99vw,16px);display:flex;align-items:center;gap:1em;pointer-events:none}
+#legend{top:2.6%;left:1.8%;font-weight:600}
+#legend i{display:inline-block;width:.72em;height:.72em;margin-right:.36em;background:currentColor;border-radius:50%}
+#handover{bottom:2.4%;left:1.8%;max-width:66%}
+#hint{top:2.6%;right:1.8%}#hint[hidden]{display:none}@media(max-width:760px){#hint{display:none}}
+#handover b{color:var(--active)}
+#slot{bottom:2.4%;right:1.8%;font-weight:600}
+aside{background:#10212b;padding:1em 1.05em;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line);font-size:clamp(12px,1.02vw,17px)}
+.sub{font-size:.87em;letter-spacing:.01em}h2{font-weight:650;font-size:1.08em}
+.reading{display:flex;justify-content:space-between;align-items:center;gap:.35em}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.3em;border-top:1px solid var(--line);padding-top:.68em}
+.summary strong{font-size:1.28em;display:block}.summary small{display:block;font-size:.76em}
+.sched{padding:.5em .73em;background:#172f3b;border-left:3px solid var(--c);border-radius:7px}
+.sched strong,.site{color:var(--c)}
+.sched b{font-size:1.05em}
+.sched .sub{margin-top:.23em}
+#probe{padding-top:.63em;border-top:1px solid var(--line)}
+#who{font-size:.94em;font-weight:600;padding:.2em .32em}
+#serving{font-size:.93em;font-weight:600}
+#sinr{font-size:1.38em}
+#chart{width:100%;height:3.7em;display:block}
+.bar{display:grid;grid-template-columns:3em 1fr 6.6em;align-items:center;gap:.4em;font-size:.87em}
+.bar i{background:#28414d;border-radius:5px;overflow:hidden;display:block}
+.bar u{height:7px;display:block;background:var(--c);border-radius:5px}
+.bar span{text-align:right}.bar b{color:var(--c)}
+#interference{color:#ffcb85}
+#sparkLabel{font-size:.8em;color:#b2c7ce}
+#cellList,#powerList{display:contents}
+.controls{direction:ltr;background:var(--box);border:1px solid var(--line);margin:10px 0 7px;padding:10px 15px;gap:16px}
+.transport{gap:6px}.transport button{width:36px;height:35px;padding:0;display:grid;place-items:center}
+#toggle{background:var(--active);color:#11221a;font-size:18px;font-weight:700;border:none}
+input[type=range]{accent-color:var(--active);cursor:pointer;min-width:50px;flex:1}
+time{font:600 14px Consolas,monospace;color:#d3e7f0}
+select{direction:ltr;font-size:14px;padding:5px 8px}
+footer{padding:0 3px 7px;line-height:1.5;font-size:13px}
+@media(max-width:1150px){aside{font-size:12px;padding:.6em}main{width:100%}#chart{height:2.6em}.hud{font-size:11px}.tag{display:none}}
+@media(max-width:930px){
+main{min-width:0;max-width:800px;display:flex;flex-direction:column}
+.workspace{display:contents}#scene{width:100%}
+aside{order:4;font-size:15px;padding:14px;gap:10px}
+footer{order:5;display:block;font-size:12px}
+.controls{flex-wrap:wrap;padding:8px;gap:6px;justify-content:space-between}
+.controls input{order:-1;flex-basis:100%}
+time{font-size:12px}.transport button{width:30px;height:30px}
+select{font-size:12px;padding:3px 5px}.hud{padding:4px 7px;font-size:10px}
+header{padding:9px 1px}h1{font-size:18px}
+.modes button{font-size:12px;padding:6px}
+#status{font-size:12px}
+}
+@media(max-width:580px){#status,.title svg,#legend .note{display:none}.hud{font-size:9px;gap:4px}
+#slot,#handover{bottom:1%}#legend{top:1%}
+#handover{max-width:73%}.title{gap:4px}#map{background:transparent}}
+.tx{font-weight:700;font-size:1.08em;color:var(--c);display:inline-flex;gap:.45em;align-items:center}
+.tx i{display:inline-block;width:2.8em;height:7px;border-radius:3px;background:#345361;overflow:hidden}
+.tx u{display:block;background:var(--c);height:100%}
+#radio{left:50%;transform:translateX(-50%);bottom:2.4%;gap:.5em}
+#saving{color:#c6f77c}
+#delta{font-weight:600;color:#c6f77c}
+#load{font-weight:600;color:#c6f77c}
+#chart{height:3.2em}
+@media(max-width:960px){#radio,.tx i{display:none}.summary small{font-size:.72em}}
+@media(max-width:580px){h1{font-size:14px}.modes button{font-size:11px;padding:5px}.hud{font-size:8px}}
+.sched{display:flex;align-items:center;gap:.7em;padding:.46em .6em}
+.sched svg{width:3.1em;height:3.1em;color:var(--c)}
+.sched output{color:var(--c);font-size:1.18em;font-weight:700}
+.detail{flex:1}
+.tx{font-size:.95em}
+#scene img{filter:brightness(.82) saturate(.84)}
+#load{letter-spacing:.05em}
+#chart{height:3.5em}
+#hint{color:#ffe6b2}
+@media(max-width:1200px){#radio{display:none}#legend .note{display:none}}
+@media(max-width:730px){header{flex-wrap:wrap;gap:5px}#status{display:none}}
+@media(max-width:580px){header .title svg{display:block;width:19px;height:19px}h1{font-size:17px}.tags{width:100%}.modes{width:100%}.modes button{flex:1}.tag{display:block;font-size:10px}.tags>.tag{display:none}#legend{font-size:8px}#handover{max-width:72%;font-size:8px}footer span{display:block}}
+#example{color:#bef579;background:#1a332e;border-color:#456653;font-size:13px;font-weight:600;white-space:nowrap}
+#example:hover{background:#2b4740}
+#hint.example{border-color:#bdf977;color:#c6f77c}
+@media(max-width:580px){#example{font-size:11px;order:2}#speed{order:3}.transport{margin-right:1em}}
+</style>
+<main>
+<header><div class="title">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="12" r="3"/><path d="M10 6Q4 12 10 18M22 6Q28 12 22 18M6 2Q-3 12 6 22M26 2Q35 12 26 22M16 15L11 30M16 15L21 30M13 25H19"/></svg>
+<h1>Junction <span style="color:#a6beca;font-weight:400">/ Beamforming</span></h1><span class="tag">PHASE 6 · 3.5 GHz</span></div>
+<div class="tags"><div class="modes"><button id="joint" title="Maximize joint utility across all 1,728 beam triples">Coordinated</button><button id="local" title="Maximize each scheduled user's received power independently">Strongest</button><button id="single" title="One active transmit port with two receive ports">Omni</button></div><span id="status">Running</span><span class="tag">3 CELLS · 30 USERS</span></div></header>
+<div class="workspace">
+<section id="scene">
+<img alt="Aerial view of the Junction district" src="data:image/png;base64,__CITY__">
+<svg id="map" viewBox="0 0 1800 1152" aria-label="Three base stations and thirty pedestrians">
+<defs id="defs"></defs><g id="beams" pointer-events="none"></g><g id="tails"></g><g id="links" pointer-events="none"></g><g id="towers"></g><g id="pins"></g>
+</svg>
+<div class="hud" id="legend"><span style="color:#55e4ce"><i></i>A · West</span><span style="color:#ffc166"><i></i>B · Central</span><span style="color:#bca6ff"><i></i>C · East</span><span class="note">White ring · scheduled</span></div>
+<div class="hud" id="hint" hidden></div><div class="hud" id="handover"></div><div class="hud" id="radio">Total TX <b id="instant"></b> / 30 mW</div><div class="hud" id="slot"></div>
+</section>
+<aside>
+<div class="reading"><h2>Beam steering</h2><span class="sub" id="load"></span></div>
+<div id="cellList"></div>
+<div class="reading" id="probe"><select id="who" aria-label="Inspect user"></select><b id="serving"></b></div>
+<div class="reading"><span id="sparkLabel">User SINR · last 2 s</span><strong id="sinr"></strong></div>
+<canvas id="chart" width="660" height="106" aria-label="Effective SINR trend in decibels"></canvas>
+<div class="reading sub"><b>After RX combining</b><span id="ref"></span></div>
+<div id="powerList"></div>
+<div class="reading"><span class="sub">Interference</span><b id="interference"></b></div>
+<div class="reading sub"><span>Mean TX · all sites</span><b id="meanTx"></b></div><div class="summary">
+<div><strong id="rate"></strong><small>Mbps total</small></div>
+<div><strong id="fail"></strong><small>Block errors</small></div>
+<div><strong id="saving"></strong><small>Mean SINR · dB</small></div>
+</div></aside>
+</div>
+<div class="controls">
+<div class="transport">
+<button id="reset" title="Restart" aria-label="Restart">↺</button>
+<button id="prev" title="Previous decision" aria-label="Previous decision">◂│</button>
+<button id="toggle" aria-label="Pause">Ⅱ</button>
+<button id="next" title="Next decision" aria-label="Next decision">│▸</button></div>
+<time id="clock"></time>
+<input type="range" min="0" step="1" id="seek" aria-label="Simulation time">
+<button id="example" title="Pause at 8.371 s and inspect User 30. Compare Coordinated and Strongest with identical users and powers.">Compare · 8.371 s</button>
+<select id="speed" aria-label="Playback speed"><option value="1">Real time · 1×</option><option value=".25">Quarter speed · 0.25×</option><option value=".05">50 slots / sec</option><option value=".004">4 slots / sec</option></select>
+</div>
+<footer><span id="cadence"></span><span>Beam shape shows relative gain · 0° east, 90° north · ← → step</span></footer>
+</main>
+<script>
+__ENGINE__
+const d=__DATA__;
+const net=makeNetwork(d), $=id=>document.getElementById(id);
+const names=['A','B','C'], colors=['#55e4ce','#ffc166','#bca6ff'];
+const positions=(i,t)=>d.start[i].map((v,k)=>v+(d.end[i][k]-v)*t/d.n);
+const shift=p=>'translate('+p[0]+' '+p[1]+')';
+const label=i=>String(i+1).padStart(2,'0');
+const petals=[],els=[],tower=[],cards=[],bars=[],events=[];
+const N=d.start.length;
+let time=0,current=0,rate=1,play=true,last=null,mode=0,probe=6,focus=false;
+
+for(let i=N;i<net.cells.length;i++){
+ if(net.cells[i]!==net.cells[i-N])events.push({t:Math.floor(i/N),u:i%N,from:net.cells[i-N],to:net.cells[i]});
+}
+function add(type,container){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',type);
+ $(container).appendChild(el);
+ return el;
+}
+$('seek').max=d.n-1;
+function outline(beam,mini){
+ const level=beam<0?null:d.pattern[beam];
+ return d.vectors.map(([x,y],k)=>{
+  const a=k*Math.PI/60;
+  const gain=level?level[k]:1;
+  const r=level ? .09+.91*gain:.42;
+  const u=mini?23*Math.cos(a):x*1.28;
+  const v=mini?-23*Math.sin(a):y*1.28;
+  return (k?'L':'M')+(u*r).toFixed(1)+' '+(v*r).toFixed(1);
+ }).join('')+'Z';
+}
+const lobes=[-1,...d.az.keys()].map(b=>outline(b,false));
+const disks=[-1,...d.az.keys()].map(b=>outline(b,true));
+d.tx.forEach((p,c)=>{
+ const grad=add('radialGradient','defs');
+ grad.id='glow'+c;grad.setAttribute('gradientUnits','userSpaceOnUse');
+ grad.setAttribute('r','330');grad.setAttribute('cx','0');grad.setAttribute('cy','0');
+ grad.innerHTML='<stop stop-color="'+colors[c]+'" stop-opacity=".81"/><stop offset="1" stop-color="'+colors[c]+'" stop-opacity=".22"/>';
+ const petal=add('g','beams');
+ petal.setAttribute('transform',shift(p));
+ petal.innerHTML='<path fill="url(#glow'+c+')" stroke="#071925" stroke-width="7" stroke-opacity=".46"/><path fill="none" stroke="'+colors[c]+'" stroke-width="3"/><line stroke="'+colors[c]+'" stroke-width="4" stroke-dasharray="9 8"/>';
+ petals.push(petal);
+ const g=add('g','towers');
+ g.setAttribute('transform',shift(p));
+ g.innerHTML='<circle r="17" fill="'+colors[c]+'" stroke="#07151e" stroke-width="5"/><rect x="-47" y="-72" width="94" height="48" rx="10" stroke="'+colors[c]+'" stroke-width="4" fill="#081923"/><text text-anchor="middle" y="-40" fill="'+colors[c]+'">BS '+names[c]+'</text>';
+ tower.push(g);
+ const card=document.createElement('section');
+ card.className='sched';
+ card.style.setProperty('--c',colors[c]);
+ card.innerHTML='<svg viewBox="-26 -26 52 52" aria-hidden="true"><circle r="24" stroke="#49636e" fill="#081921"/><path d="M-24 0H24M0 -24V24" stroke="#365361"/><path class="pattern" stroke="currentColor" fill="currentColor" fill-opacity=".6"/></svg><div class="detail"><div class="reading"><strong>BS '+names[c]+'</strong><output></output><b class="tx"></b></div><div class="reading sub"><span></span><span></span><span></span></div></div>';
+ $('cellList').appendChild(card);cards.push(card);
+ const bar=document.createElement('div');
+ bar.style.setProperty('--c',colors[c]);bar.className='bar';
+ bar.innerHTML='<b>BS '+names[c]+'</b><i><u></u></i><span></span>';
+ $('powerList').appendChild(bar);bars.push(bar);
+});
+function selectUser(i){
+ focus=probe===i?!focus:true;probe=i;
+ $('who').value=String(i);
+ draw(true);
+}
+d.start.forEach((p,i)=>{
+ const tail=add('line','tails');
+ tail.setAttribute('stroke-width',5);tail.setAttribute('stroke-linecap','round');
+ const pin=add('g','pins');
+ pin.setAttribute('class','pin');pin.setAttribute('role','button');
+ pin.setAttribute('aria-label','User '+label(i));pin.setAttribute('tabindex','0');
+ pin.innerHTML='<line stroke="#102231" stroke-width="4"/><g class="walk"><path stroke="#102231" stroke-width="6" stroke-linecap="round"/><ellipse rx="7" ry="11" stroke="#102231" stroke-width="3"/><circle r="5" cx="2" fill="#fce0b9"/></g><g class="badge"><circle class="ring" r="28" fill="none" stroke-width="5"/><circle class="disc" r="22" stroke="#0d202d" stroke-width="4"/><text fill="#07171f" text-anchor="middle" y="8">'+label(i)+'</text></g>';
+ const rotation=Math.atan2(d.end[i][1]-p[1],d.end[i][0]-p[0])*180/Math.PI;
+ pin.querySelector('.walk').setAttribute('transform','rotate('+rotation+')');
+ pin.onclick=()=>selectUser(i);
+ pin.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();selectUser(i)}};
+ els.push({pin,tail,badge:pin.querySelector('.badge'),stem:pin.querySelector('line'),
+  disc:pin.querySelector('.disc'),ring:pin.querySelector('.ring'),
+  body:pin.querySelector('ellipse'),legs:pin.querySelector('path')});
+ $('who').add(new Option('User '+label(i),String(i)));
+});
+$('who').value=String(probe);
+$('who').onchange=e=>selectUser(+e.target.value);
+function setMode(m){
+ mode=m;
+ ['joint','local','single'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(mode===i)));
+ last=null;
+ draw(true);
+}
+['joint','local','single'].forEach((id,i)=>$(id).onclick=()=>setMode(i));
+
+// Separate numbered labels in screen space. The feet and path endpoints stay at true coordinates.
+function labels(points){
+ const result=points.map(([x,y],i)=>[x,y+(i>=9&&i<18?39:-39)]);
+ for(let pass=0;pass<9;pass++){
+  result.forEach((p,i)=>{
+   const push=(x,y,min,factor)=>{
+    const dx=p[0]-x,dy=p[1]-y,len=Math.hypot(dx,dy)||.01;
+    if(len<min){
+     const q=factor*(min-len)/len;
+     p[0]+=q*dx;p[1]+=q*dy;
+    }
+   };
+   d.tx.forEach(([x,y])=>{push(x,y-42,77,1);push(x,y,42,1)});
+   points.forEach(([x,y])=>push(x,y,34,.9));
+   result.forEach(([x,y],j)=>{if(i!==j)push(x,y,57,.65)});
+  });
+ }
+ return result;
+}
+// Straight connectors identify serving and interfering sites, not individual rays.
+function connector(c,p,dashed){
+ const coords=[d.tx[c],p].map(q=>q.join(',')).join(' ');
+ return '<g fill="none" stroke-linecap="round" '+(dashed?'stroke-dasharray="9 14" opacity=".85"':'')+'><polyline points="'+coords+'" stroke="#081721" stroke-width="8"/><polyline points="'+coords+'" stroke="'+colors[c]+'" stroke-width="4"/></g>';
+}
+function plot(signal,c,current){
+ const ctx=$('chart').getContext('2d');
+ const w=ctx.canvas.width,h=ctx.canvas.height;
+ ctx.clearRect(0,0,w,h);
+ const y=x=>Math.max(4,Math.min(h-4,h-(x+20)*h/65));
+ ctx.strokeStyle='#36505e';ctx.lineWidth=2;
+ for(const value of [0,15]){ctx.beginPath();ctx.moveTo(0,y(value));ctx.lineTo(w,y(value));ctx.stroke()}
+ ctx.beginPath();
+ for(let j=0;j<=200;j++){
+  const t=current-2000+10*j;
+  if(t>=0)ctx.lineTo(w*j/200,y(signal[t*N+probe]));
+ }
+ ctx.lineWidth=3.5;ctx.strokeStyle=colors[c];ctx.stroke();
+ ctx.beginPath();ctx.arc(w-5,y(signal[current*N+probe]),5,0,2*Math.PI);
+ ctx.fillStyle=colors[c];ctx.fill();
+}
+function inspect(o,sample,sampled){
+ const index=sampled*N+probe,c=net.cells[index],s=net.signals[mode];
+ $('serving').textContent=(sample.decisions[c].u===probe?'Scheduled':'Serving')+' · BS '+names[c];
+ $('serving').style.color=colors[c];
+ $('sinr').textContent=s[index].toFixed(1)+' dB';
+ plot(s,c,sampled);
+ let other=0;
+ bars.forEach((bar,b)=>{
+  const value=net.power[mode][3*index+b]/100;
+  const absent=value<=-170;
+  if(c!==b&&!absent)other+=10**(value/10);
+  bar.querySelector('u').style.width=Math.min(100,Math.max(0,(value+125)/.95))+'%';
+  bar.querySelector('span').textContent=absent?'No path':value.toFixed(1)+' dBm';
+  bar.style.opacity=c===b?'1':'.85';
+ });
+ $('ref').textContent='Noise '+d.noise.toFixed(1)+' dBm';
+ $('interference').textContent=other?(10*Math.log10(other)).toFixed(1)+' dBm':'No path';
+ const diff=s[index]-net.signals[1][index];
+
+ $('sparkLabel').textContent=mode===1?'User SINR · last 2 s':'SINR · '+(diff>0?'+':'')+diff.toFixed(1)+' dB vs strongest';
+ $('instant').textContent=sample.tx.reduce((s,v)=>s+10**(v/10),0).toFixed(1);
+ $('meanTx').textContent=(o.sumMw/(current+1)).toFixed(2)+' mW';
+ $('saving').textContent=o.meanSinr.toFixed(1);
+ $('rate').textContent=(o.total/(1000*(current+1))).toFixed(2);
+ $('fail').textContent=(100*o.failures/(3*(current+1))).toFixed(1)+'%';
+
+ const ev=events[o.switches-1];
+ $('handover').innerHTML=ev?'<b>Handover</b> User '+label(ev.u)+' · '+names[ev.from]+' → '+names[ev.to]+' · '+(ev.t/1000).toFixed(2)+' s':'<b>30 users</b> Waiting for first handover';
+}
+function draw(force=false){
+ current=Math.min(d.n-1,Math.floor(time));
+ if(draw.prev===current&&!force)return;
+ const run=net.runs[mode],o=run.at(current);
+
+ const snap=play?Math.max(1,Math.floor(rate*250)):1;
+ const sampled=Math.max(current-current%snap,events[o.switches-1]?.t??0);
+ const sample=run.at(sampled);
+ const refresh=force||draw.shown!==sampled;
+ const points=els.map((_,i)=>positions(i,time));
+ const offsets=labels(points);
+ const chosen=sample.decisions.map(x=>x.u);
+ let links='';
+ if(focus){
+  for(let c=0;c<3;c++){
+   if(c!==net.cells[current*N+probe])links+=connector(c,points[probe],true);
+  }
+ }
+ sample.decisions.forEach(({u,beam,ack,db},c)=>{
+  links+=connector(c,points[u],false);
+  if(refresh){
+   const card=cards[c], spans=card.querySelectorAll('span');
+   const level=sample.tx[c];
+   card.querySelector('output').textContent=beam<0?'Omni':d.az[beam]+'°';
+   card.querySelector('.tx').textContent=level+' dBm';
+   card.querySelector('.pattern').setAttribute('d',disks[beam+1]);
+   const g=petals[c],axis=g.querySelector('line');
+   g.querySelectorAll('path').forEach(path=>path.setAttribute('d',lobes[beam+1]));
+   const vector=beam<0?[0,0]:d.vectors[d.az[beam]/3];
+   axis.setAttribute('x2',vector[0]*1.28);axis.setAttribute('y2',vector[1]*1.28);
+   const towerLabel=tower[c].querySelector('text');
+   towerLabel.textContent='BS '+names[c];
+   towerLabel.style.fontSize='23px';
+   tower[c].querySelector('circle').setAttribute('r',12+level*.75);
+   spans[0].textContent='User '+label(u);spans[1].style.color=ack?'#95eac8':'#ffa29a';
+   spans[1].textContent=ack?'ACK':'NACK';spans[2].textContent=db.toFixed(1)+' dB';
+  }
+ });
+ $('links').innerHTML=links;
+ if(refresh){
+  $('hint').hidden=!focus;
+  const example=!play&&sampled===8371&&probe===29&&mode!==2;
+  $('hint').classList.toggle('example',example);
+  $('hint').textContent=example?'User 30 · Same power, different neighbor beams':'Interferers · User '+label(probe);
+  $('slot').textContent='Slot '+(sampled+1).toLocaleString('en-US');
+  $('load').textContent=mode===2?'1 × 2 SIMO':'8 × 2 MIMO';
+ }
+ els.forEach((e,i)=>{
+  const p=points[i],q=offsets[i],past=positions(i,Math.max(0,time-1200));
+  const color=colors[net.cells[current*N+i]];
+  e.pin.setAttribute('transform',shift(p));
+  const x=q[0]-p[0],y=q[1]-p[1];
+  e.badge.setAttribute('transform',shift([x,y]));
+  e.stem.setAttribute('x2',x);e.stem.setAttribute('y2',y);
+  e.tail.setAttribute('x1',past[0]);e.tail.setAttribute('y1',past[1]);
+  e.tail.setAttribute('x2',p[0]);e.tail.setAttribute('y2',p[1]);
+  const stride=Math.sin(time*.012+i)*8;
+  e.legs.setAttribute('d','M'+stride+' -5L0 0L'+(-stride)+' 5');
+  if(refresh){
+   e.body.setAttribute('fill',color);e.tail.setAttribute('stroke',color);
+   e.disc.setAttribute('fill',color);
+   e.ring.setAttribute('stroke',chosen.includes(i)?'white':probe===i?'#152532':'transparent');
+   e.ring.setAttribute('stroke-dasharray',probe===i&&!chosen.includes(i)?'6 5':'none');
+   e.pin.setAttribute('aria-pressed',String(i===probe));
+  }
+ });
+ if(refresh||Math.floor(current/50)!==Math.floor(draw.prev/50))inspect(o,sample,sampled);
+ $('clock').textContent=(current/1000).toFixed(3)+' / 20 s';
+ $('seek').value=current;
+ draw.shown=sampled; draw.prev=current;
+}
+function update(){
+ $('status').textContent=play?'Running':'Paused';
+ $('toggle').textContent=play?'Ⅱ':'▶';
+ $('toggle').setAttribute('aria-label',play?'Pause':'Play');
+ $('cadence').textContent=!play?'Paused on the exact decision for this slot.':rate>.004?'PPO + MAPPO replay · Sample every '+Math.floor(rate*250)+' slots.':'Showing every slot.';
+ last=null;draw(true);
+}
+function seek(t){
+ play=false;time=Math.max(0,Math.min(d.n-1,t));update();
+}
+$('example').onclick=()=>{
+ probe=29;focus=true;$('who').value='29';seek(8371);setMode(0);
+};
+$('toggle').onclick=()=>{play=!play;update()};
+
+$('reset').onclick=()=>{time=0;update()};
+$('prev').onclick=()=>seek(current-1);$('next').onclick=()=>seek(current+1);
+$('seek').oninput=e=>seek(+e.target.value);
+$('speed').onchange=e=>{rate=Number(e.target.value);update()};
+document.addEventListener('visibilitychange',()=>last=null);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){focus=false;draw(true)}
+ if(e.target.tagName==='SELECT')return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+  e.preventDefault();seek(current+(e.key==='ArrowRight'?1:-1));
+ }
+ if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('toggle').click()}
+});
+function frame(stamp){
+ if(play && !document.hidden){
+  if(last!==null)time+=Math.max(0,stamp-last)*rate;
+  last=stamp;
+  if(time>=d.n){time%=d.n;draw(true)}
+  else draw();
+ }
+ requestAnimationFrame(frame);
+}
+setMode(0);
+const slot=new URLSearchParams(location.search).get('slot');
+if(slot!==null&&Number.isInteger(+slot))seek(+slot);
+else update();
+requestAnimationFrame(frame);
+</script>
+</html>

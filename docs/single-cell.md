@@ -1,8 +1,8 @@
 # Single-cell scheduling with Sionna RT, PHY and SYS
 
-[شرح المرحلة الثانية ونتائجها بالعربية](../PHASE2_AR.md)
+[شرح المرحلة الثانية ونتائجها بالعربية](../phases/phase02/PHASE2_AR.md)
 
-[شرح تتبّع الأشعة ونتائج المرحلة الثالثة بالعربية](../PHASE3_AR.md)
+[شرح تتبّع الأشعة ونتائج المرحلة الثالثة بالعربية](../phases/phase03/PHASE3_AR.md)
 
 Run all commands from the repository root. Return to the [multi-cell overview](../README.md).
 
@@ -14,14 +14,14 @@ Run in PowerShell with Python 3.13. Training replaces the saved phase 2 checkpoi
 py -3.13 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 .\.venv\Scripts\python -m unittest -v
-.\.venv\Scripts\python scheduler.py --episodes 128
+.\.venv\Scripts\python -m phases.phase01.scheduler --episodes 128
 ```
 
 Training writes policy_phase2.pt and results_phase2.csv. It preserves the original policy.pt. The default training run uses 32 episodes. To repeat evaluation without training, give an existing checkpoint and a separate CSV path.
 
 ```powershell
-.\.venv\Scripts\python scheduler.py --evaluate policy_phase2.pt --results replay.csv
-.\.venv\Scripts\python scheduler.py --evaluate policy.pt --results results_phase1_on_phase2.csv
+.\.venv\Scripts\python -m phases.phase01.scheduler --evaluate phases/phase02/models/policy_phase2.pt --results replay.csv
+.\.venv\Scripts\python -m phases.phase01.scheduler --evaluate phases/phase01/models/policy.pt --results phases/phase02/results/results_phase1_on_phase2.csv
 ```
 
 ## Phase 3 · Street canyon
@@ -30,14 +30,14 @@ Install the optional tracing dependencies after creating the environment above. 
 
 ```powershell
 .\.venv\Scripts\python -m pip install -r requirements-rt.txt
-if (!(Test-Path street_rt.npz)) { .\.venv\Scripts\python rt_channels.py }
-.\.venv\Scripts\python rt_channels.py --render street_pair.png
-.\.venv\Scripts\python scheduler.py --cache street_rt.npz --init policy_phase2.pt --episodes 32
-.\.venv\Scripts\python scheduler.py --cache street_rt.npz --evaluate policy_phase2.pt --results results_phase2_on_rt.csv
-.\.venv\Scripts\python scheduler.py --cache street_rt.npz --evaluate policy_phase3.pt --results replay_rt.csv
+if (!(Test-Path phases/phase03/data/street_rt.npz)) { .\.venv\Scripts\python -m phases.phase03.rt_channels }
+.\.venv\Scripts\python -m phases.phase03.rt_channels --render phases/phase03/demo/street_pair.png
+.\.venv\Scripts\python -m phases.phase01.scheduler --cache phases/phase03/data/street_rt.npz --init phases/phase02/models/policy_phase2.pt --episodes 32
+.\.venv\Scripts\python -m phases.phase01.scheduler --cache phases/phase03/data/street_rt.npz --evaluate phases/phase02/models/policy_phase2.pt --results phases/phase03/results/results_phase2_on_rt.csv
+.\.venv\Scripts\python -m phases.phase01.scheduler --cache phases/phase03/data/street_rt.npz --evaluate phases/phase03/models/policy_phase3.pt --results replay_rt.csv
 ```
 
-The experiment starts from trained phase 2 weights with a fresh optimizer. For a fresh run without saved weights omit --init. RT caches select policy_phase3.pt and results_phase3.csv by default. Use --save and --results to preserve an existing run. To trace an independent dataset supply a new --cache path to rt_channels.py. Use --episodes, --tests and --slots to choose sizes. The maximum is 512 slots per route. Set $env:TEST_SIONNA_RT='1' in PowerShell to enable the hardware test before running unittest.
+The experiment starts from trained phase 2 weights with a fresh optimizer. For a fresh run without saved weights omit --init. RT caches select policy_phase3.pt and results_phase3.csv by default. Use --save and --results to preserve an existing run. To trace an independent dataset supply a new --cache path to `python -m phases.phase03.rt_channels`. Use --episodes, --tests and --slots to choose sizes. The maximum is 512 slots per route. Set $env:TEST_SIONNA_RT='1' in PowerShell to enable the hardware test before running unittest.
 
 The NPZ stores effective SINR in dB, seed, initial position in metres, constant velocity in metres per second, path count and direct visibility per geometry update for each split. The metadata field contains JSON. Complex tone responses are reduced during generation. See [Sionna Paths](https://nvlabs.github.io/sionna/rt/api/paths.html) for the Doppler and frequency response model.
 
